@@ -94,6 +94,9 @@ public final class SSPasteClient implements ClientModInitializer {
 					.withStyle(ChatFormatting.YELLOW));
 		}
 
+		feedback(Component.translatable("sspaste.uploaded_chat", result.url())
+				.withStyle(ChatFormatting.DARK_GRAY));
+
 		Minecraft minecraft = Minecraft.getInstance();
 		ChatScreen open = minecraft.gui.screen() instanceof ChatScreen chat ? chat : null;
 		if (open == null) {
@@ -102,11 +105,6 @@ public final class SSPasteClient implements ClientModInitializer {
 			return;
 		}
 		open.insertText(result.url(), false);
-		if (showFeedback()) {
-			minecraft.gui.hud.setOverlayMessage(
-					Component.translatable("sspaste.uploaded_overlay").withStyle(ChatFormatting.GREEN),
-					false);
-		}
 	}
 
 	private static void onFailed(String reason) {
