@@ -9,6 +9,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -76,7 +77,7 @@ public final class SSPasteClient implements ClientModInitializer {
 			try {
 				byte[] png = ImageUploader.encodeForUpload(image, maxBytes);
 				UploadResult result = ImageUploader.upload(png, cfg);
-				Minecraft.getInstance().execute(() -> onUploaded(screen, result, expectedHost));
+				Minecraft.getInstance().execute(() -> onUploaded(result, expectedHost));
 			} catch (Throwable t) {
 				LOGGER.warn("Image upload failed", t);
 				String reason = t.getMessage() == null || t.getMessage().isBlank()
@@ -89,7 +90,7 @@ public final class SSPasteClient implements ClientModInitializer {
 		return true;
 	}
 
-	private static void onUploaded(ChatScreen screen, UploadResult result, String expectedHost) {
+	private static void onUploaded(UploadResult result, String expectedHost) {
 		BUSY.set(false);
 		SSPasteHistory.add(result);
 		if (expectedHost != null && !expectedHost.equals(result.host())) {
@@ -98,8 +99,18 @@ public final class SSPasteClient implements ClientModInitializer {
 		}
 
 		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.gui.screen() == screen) {
-			screen.insertText(result.url(), false);
+		ChatScreen open = minecraft.gui.screen() instanceof ChatScreen chat ? chat : null;
+		if (open != null) {
+			open.insertText(result.url(), false);
+			if (showFeedback()) {
+				minecraft.gui.hud.setOverlayMessage(
+						Component.translatable("sspaste.uploaded_overlay").withStyle(ChatFormatting.GREEN),
+						false);
+			}
+		} else if (minecraft.gui.screen() == null && minecraft.player != null) {
+			// The chat screen was closed or replaced while uploading. Reopen it and
+			// put the URL in so the user can send it right away.
+			minecraft.gui.openChatAndAddText(ChatComponent.ChatMethod.MESSAGE, result.url());
 			if (showFeedback()) {
 				minecraft.gui.hud.setOverlayMessage(
 						Component.translatable("sspaste.uploaded_overlay").withStyle(ChatFormatting.GREEN),
