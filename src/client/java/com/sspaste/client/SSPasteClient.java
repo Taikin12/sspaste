@@ -96,32 +96,23 @@ public final class SSPasteClient implements ClientModInitializer {
 		}
 
 		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.player == null) {
+			// Not in a world (e.g. still loading), so there is no chat to open.
+			minecraft.keyboardHandler.setClipboard(result.url());
+			return;
+		}
 		ChatScreen open = minecraft.gui.screen() instanceof ChatScreen chat ? chat : null;
 		if (open != null) {
 			open.insertText(result.url(), false);
-			if (showFeedback()) {
-				minecraft.gui.hud.setOverlayMessage(
-						Component.translatable("sspaste.uploaded_overlay").withStyle(ChatFormatting.GREEN),
-						false);
-			}
-		} else if (minecraft.gui.screen() == null && minecraft.player != null) {
-			// The chat screen was closed or replaced while uploading. Reopen it and
-			// put the URL in so the user can send it right away.
-			minecraft.gui.openChatAndAddText(ChatComponent.ChatMethod.MESSAGE, result.url());
-			if (showFeedback()) {
-				minecraft.gui.hud.setOverlayMessage(
-						Component.translatable("sspaste.uploaded_overlay").withStyle(ChatFormatting.GREEN),
-						false);
-			}
 		} else {
-			// Another screen is open, so there is nowhere to type. Keep the URL on
-			// the clipboard and say so through the overlay message.
-			minecraft.keyboardHandler.setClipboard(result.url());
-			if (showFeedback()) {
-				minecraft.gui.hud.setOverlayMessage(
-						Component.translatable("sspaste.copied_overlay").withStyle(ChatFormatting.GREEN),
-						false);
-			}
+			// Another screen is open, or the chat was replaced during the upload.
+			// Open the chat and put the URL in, closing whatever was on top.
+			minecraft.gui.openChatAndAddText(ChatComponent.ChatMethod.MESSAGE, result.url());
+		}
+		if (showFeedback()) {
+			minecraft.gui.hud.setOverlayMessage(
+					Component.translatable("sspaste.uploaded_overlay").withStyle(ChatFormatting.GREEN),
+					false);
 		}
 	}
 

@@ -1,7 +1,6 @@
 {
 	"sspaste.uploading": "画像をアップロードしています…",
 	"sspaste.uploaded_overlay": "画像のURLをチャット欄に挿入しました",
-	"sspaste.copied_overlay": "画像のURLをクリップボードにコピーしました",
 	"sspaste.failed": "画像のアップロードに失敗しました: %s",
 	"sspaste.busy": "別の画像をアップロード中です",
 	"sspaste.config": "設定: config/sspaste.json",

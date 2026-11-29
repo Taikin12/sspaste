@@ -1,7 +1,6 @@
 {
 	"sspaste.uploading": "Uploading image…",
 	"sspaste.uploaded_overlay": "Image URL inserted into chat",
-	"sspaste.copied_overlay": "Image URL copied to the clipboard",
 	"sspaste.failed": "Image upload failed: %s",
 	"sspaste.busy": "Another image is still uploading",
 	"sspaste.config": "Config: config/sspaste.json",
