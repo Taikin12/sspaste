@@ -11,9 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -117,16 +115,14 @@ public final class SSPasteClient implements ClientModInitializer {
 						false);
 			}
 		} else {
+			// Another screen is open, so there is nowhere to type. Keep the URL on
+			// the clipboard and say so through the overlay message.
 			minecraft.keyboardHandler.setClipboard(result.url());
-			Component message = Component.literal("[SS Paste] ")
-					.withStyle(ChatFormatting.AQUA)
-					.append(Component.literal(result.url())
-							.withStyle(ChatFormatting.GREEN, ChatFormatting.UNDERLINE)
-							.withStyle(style -> style
-									.withClickEvent(new ClickEvent.CopyToClipboard(result.url()))
-									.withHoverEvent(new HoverEvent.ShowText(
-											Component.translatable("sspaste.click_to_copy")))));
-			minecraft.gui.hud.getChat().addClientSystemMessage(message);
+			if (showFeedback()) {
+				minecraft.gui.hud.setOverlayMessage(
+						Component.translatable("sspaste.copied_overlay").withStyle(ChatFormatting.GREEN),
+						false);
+			}
 		}
 
 		if (result.host().equals("catbox") && !catboxNoticeShown && showFeedback()) {

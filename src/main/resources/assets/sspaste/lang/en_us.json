@@ -1,9 +1,9 @@
 {
 	"sspaste.uploading": "Uploading image…",
 	"sspaste.uploaded_overlay": "Image URL inserted into chat",
+	"sspaste.copied_overlay": "Image URL copied to the clipboard",
 	"sspaste.failed": "Image upload failed: %s",
 	"sspaste.busy": "Another image is still uploading",
-	"sspaste.click_to_copy": "Click to copy",
 	"sspaste.catbox_note": "No Imgur credentials, Gyazo token, or ImgBB API key are configured, so the image was uploaded to catbox.moe. Configure a host in config/sspaste.json to change this.",
 	"sspaste.config": "Config: config/sspaste.json",
 	"sspaste.config.title": "SS Paste",
