@@ -9,7 +9,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
@@ -96,19 +95,13 @@ public final class SSPasteClient implements ClientModInitializer {
 		}
 
 		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.player == null) {
-			// Not in a world (e.g. still loading), so there is no chat to open.
-			minecraft.keyboardHandler.setClipboard(result.url());
+		ChatScreen open = minecraft.gui.screen() instanceof ChatScreen chat ? chat : null;
+		if (open == null) {
+			// The chat was closed before the upload finished, so the paste is
+			// treated as cancelled. The upload still lands in the history tab.
 			return;
 		}
-		ChatScreen open = minecraft.gui.screen() instanceof ChatScreen chat ? chat : null;
-		if (open != null) {
-			open.insertText(result.url(), false);
-		} else {
-			// Another screen is open, or the chat was replaced during the upload.
-			// Open the chat and put the URL in, closing whatever was on top.
-			minecraft.gui.openChatAndAddText(ChatComponent.ChatMethod.MESSAGE, result.url());
-		}
+		open.insertText(result.url(), false);
 		if (showFeedback()) {
 			minecraft.gui.hud.setOverlayMessage(
 					Component.translatable("sspaste.uploaded_overlay").withStyle(ChatFormatting.GREEN),
