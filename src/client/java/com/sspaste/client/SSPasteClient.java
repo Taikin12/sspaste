@@ -27,7 +27,6 @@ public final class SSPasteClient implements ClientModInitializer {
 	});
 
 	private static SSPasteConfig config;
-	private static boolean catboxNoticeShown;
 
 	@Override
 	public void onInitializeClient() {
@@ -123,12 +122,6 @@ public final class SSPasteClient implements ClientModInitializer {
 						Component.translatable("sspaste.copied_overlay").withStyle(ChatFormatting.GREEN),
 						false);
 			}
-		}
-
-		if (result.host().equals("catbox") && !catboxNoticeShown && showFeedback()) {
-			catboxNoticeShown = true;
-			minecraft.gui.hud.getChat().addClientSystemMessage(
-					Component.translatable("sspaste.catbox_note").withStyle(ChatFormatting.DARK_GRAY));
 		}
 	}
 

@@ -4,7 +4,6 @@
 	"sspaste.copied_overlay": "画像のURLをクリップボードにコピーしました",
 	"sspaste.failed": "画像のアップロードに失敗しました: %s",
 	"sspaste.busy": "別の画像をアップロード中です",
-	"sspaste.catbox_note": "Imgurの認証情報、Gyazoのアクセストークン、ImgBBのAPIキーが未設定のため、catbox.moe にアップロードしました。config/sspaste.json で変更できます。",
 	"sspaste.config": "設定: config/sspaste.json",
 	"sspaste.config.title": "SS Paste",
 	"sspaste.config.category.general": "一般",
