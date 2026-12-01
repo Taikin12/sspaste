@@ -1,14 +1,13 @@
 package com.sspaste.client.mixin;
 
-import com.sspaste.client.SSPasteTextures;
-import com.sspaste.client.SSPasteUrls;
 import com.sspaste.client.SSPasteClient;
 import com.sspaste.client.SSPasteConfig;
+import com.sspaste.client.SSPasteTextures;
+import com.sspaste.client.SSPasteUrls;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,12 +15,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(GuiGraphicsExtractor.class)
+/** 1.21.1 calls this GuiGraphics (26.3 renamed it GuiGraphicsExtractor). */
+@Mixin(GuiGraphics.class)
 public abstract class GuiGraphicsExtractorMixin {
 	private static final int MAX_IMAGES = 4;
 
 	@Inject(
-			method = "componentHoverEffect(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Style;II)V",
+			method = "renderComponentHoverEffect(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Style;II)V",
 			at = @At("HEAD"),
 			cancellable = true)
 	private void sspaste$renderImageTooltip(Font font, Style style, int mouseX, int mouseY, CallbackInfo ci) {
@@ -61,7 +61,7 @@ public abstract class GuiGraphicsExtractorMixin {
 		int gridWidth = columns * cellWidth + (columns - 1) * gap;
 		int gridHeight = rows * cellHeight + (rows - 1) * gap;
 
-		GuiGraphicsExtractor graphics = (GuiGraphicsExtractor) (Object) this;
+		GuiGraphics graphics = (GuiGraphics) (Object) this;
 		int x = mouseX + 12;
 		int y = mouseY - 12;
 		if (x + gridWidth + 8 > graphics.guiWidth()) {
@@ -73,7 +73,8 @@ public abstract class GuiGraphicsExtractorMixin {
 		x = Math.max(4, x);
 		y = Math.max(4, y);
 
-		graphics.nextStratum();
+		graphics.pose().pushPose();
+		int z = 400;
 		graphics.fill(x - 4, y - 4, x + gridWidth + 4, y + gridHeight + 4, 0xF0100010);
 		graphics.fill(x - 4, y - 4, x + gridWidth + 4, y - 3, 0xFF7F3FBF);
 		graphics.fill(x - 4, y + gridHeight + 3, x + gridWidth + 4, y + gridHeight + 4, 0xFF7F3FBF);
@@ -93,7 +94,7 @@ public abstract class GuiGraphicsExtractorMixin {
 			int drawHeight = Math.max(1, (int) Math.round(entry.height() * scale));
 			int drawX = cellX + (cellWidth - drawWidth) / 2;
 			int drawY = cellY + (cellHeight - drawHeight) / 2;
-			graphics.blit(RenderPipelines.GUI_TEXTURED, entry.id(), drawX, drawY, 0.0F, 0.0F,
+			graphics.blit(entry.id(), drawX, drawY, 0, 0,
 					drawWidth, drawHeight, entry.width(), entry.height(), entry.width(), entry.height());
 		}
 
@@ -104,8 +105,9 @@ public abstract class GuiGraphicsExtractorMixin {
 			int textX = x + gridWidth - textWidth - 4;
 			int textY = y + gridHeight - font.lineHeight - 2;
 			graphics.fill(textX - 2, textY - 1, textX + textWidth + 2, textY + font.lineHeight, 0xC0000000);
-			graphics.text(font, label, textX, textY, 0xFFFFFFFF);
+			graphics.drawString(font, label, textX, textY, 0xFFFFFFFF);
 		}
+		graphics.pose().popPose();
 
 		ci.cancel();
 	}

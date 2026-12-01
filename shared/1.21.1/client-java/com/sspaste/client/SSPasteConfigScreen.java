@@ -189,8 +189,8 @@ public final class SSPasteConfigScreen {
 			return label.copy()
 					.withStyle(color, ChatFormatting.UNDERLINE)
 					.withStyle(style -> style
-							.withClickEvent(new ClickEvent.OpenUrl(uri))
-							.withHoverEvent(new HoverEvent.ShowText(Component.translatable(hoverKey))));
+							.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, uri.toString()))
+							.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(hoverKey))));
 		} catch (IllegalArgumentException e) {
 			return label.copy().withStyle(ChatFormatting.DARK_GRAY);
 		}
@@ -200,8 +200,8 @@ public final class SSPasteConfigScreen {
 		return Component.literal(path.getFileName().toString())
 				.withStyle(ChatFormatting.AQUA, ChatFormatting.UNDERLINE)
 				.withStyle(style -> style
-						.withClickEvent(new ClickEvent.OpenFile(path))
-						.withHoverEvent(new HoverEvent.ShowText(
+						.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, path.toString()))
+						.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
 								Component.translatable("sspaste.config.history.link_hover"))));
 	}
 
@@ -209,7 +209,7 @@ public final class SSPasteConfigScreen {
 		return Component.literal(uri.toString())
 				.withStyle(ChatFormatting.AQUA, ChatFormatting.UNDERLINE)
 				.withStyle(style -> style
-						.withClickEvent(new ClickEvent.OpenUrl(uri))
-						.withHoverEvent(new HoverEvent.ShowText(Component.translatable(hoverKey))));
+						.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, uri.toString()))
+						.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(hoverKey))));
 	}
 }

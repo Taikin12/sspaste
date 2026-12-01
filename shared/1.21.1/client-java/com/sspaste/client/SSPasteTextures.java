@@ -31,7 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public final class SSPasteTextures {
 	private static final int MAX_BYTES = 8 * 1024 * 1024;
@@ -76,7 +76,7 @@ public final class SSPasteTextures {
 		private final String url;
 		private final int maxWidth;
 		private final int maxHeight;
-		private volatile Identifier id;
+		private volatile ResourceLocation id;
 		private volatile int width;
 		private volatile int height;
 		private volatile boolean ready;
@@ -90,7 +90,7 @@ public final class SSPasteTextures {
 			this.maxHeight = maxHeight;
 		}
 
-		public Identifier id() {
+		public ResourceLocation id() {
 			return id;
 		}
 
@@ -509,10 +509,10 @@ public final class SSPasteTextures {
 			}
 		}
 
-		Identifier id = Identifier.fromNamespaceAndPath("sspaste",
+		ResourceLocation id = ResourceLocation.fromNamespaceAndPath("sspaste",
 				"chat/" + Integer.toHexString(NEXT_ID.incrementAndGet())
 						+ "-" + Integer.toHexString(entry.url.hashCode()));
-		LinearDynamicTexture texture = new LinearDynamicTexture(() -> "sspaste chat image", nativeImage);
+		LinearDynamicTexture texture = new LinearDynamicTexture(nativeImage);
 		minecraft.getTextureManager().register(id, texture);
 
 		entry.id = id;
@@ -523,7 +523,7 @@ public final class SSPasteTextures {
 	}
 
 	private static void evict(Minecraft minecraft, Entry justAdded) {
-		List<Identifier> release = new ArrayList<>();
+		List<ResourceLocation> release = new ArrayList<>();
 		synchronized (ENTRIES) {
 			int ready = 0;
 			for (Entry entry : ENTRIES.values()) {
@@ -549,7 +549,7 @@ public final class SSPasteTextures {
 				}
 			}
 		}
-		for (Identifier id : release) {
+		for (ResourceLocation id : release) {
 			minecraft.getTextureManager().release(id);
 		}
 	}

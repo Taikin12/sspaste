@@ -17,8 +17,7 @@ public final class FabricPlatform implements Platform {
 
 	@Override
 	public void registerWorldUnload(Runnable action) {
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
-				(handler, client) -> action.run());
+		WorldUnloadWatcher.register(action);
 	}
 
 	@Override

@@ -16,20 +16,20 @@ config = "sspaste.client.mixins.json"
 [[dependencies.sspaste]]
 modId="neoforge"
 type="required"
-versionRange="[26.3.0,)"
+versionRange="[21.1.0,)"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies.sspaste]]
 modId="minecraft"
 type="required"
-versionRange="[26.3, 26.4)"
+versionRange="[1.21.1, 1.22)"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies.sspaste]]
 modId="cloth_config"
 type="optional"
-versionRange="[26.3.156,)"
+versionRange="[15.0.0,)"
 ordering="NONE"
 side="CLIENT"

@@ -94,10 +94,12 @@ public final class SSPasteUrls {
 		if (style == null || style.getHoverEvent() == null) {
 			return null;
 		}
-		if (!(style.getHoverEvent() instanceof HoverEvent.ShowText showText)) {
+		HoverEvent hover = style.getHoverEvent();
+		if (hover.getAction() != HoverEvent.Action.SHOW_TEXT) {
 			return null;
 		}
-		if (!(showText.value().getContents() instanceof TranslatableContents translatable)) {
+		Component text = hover.getValue(HoverEvent.Action.SHOW_TEXT);
+		if (text == null || !(text.getContents() instanceof TranslatableContents translatable)) {
 			return null;
 		}
 		if (!HOVER_KEY.equals(translatable.getKey())) {
@@ -140,10 +142,10 @@ public final class SSPasteUrls {
 	}
 
 	private static MutableComponent imageComponent(String url, Style style) {
-		Style imageStyle = style.withHoverEvent(new HoverEvent.ShowText(
-				Component.translatable(HOVER_KEY, url)));
+		Style imageStyle = style.withHoverEvent(new HoverEvent(
+				HoverEvent.Action.SHOW_TEXT, Component.translatable(HOVER_KEY, url)));
 		if (style.getClickEvent() == null) {
-			imageStyle = imageStyle.withClickEvent(new ClickEvent.OpenUrl(URI.create(url)));
+			imageStyle = imageStyle.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url));
 		}
 		return Component.literal(url).setStyle(imageStyle);
 	}

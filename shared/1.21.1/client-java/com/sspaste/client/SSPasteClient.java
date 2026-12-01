@@ -95,13 +95,13 @@ public final class SSPasteClient {
 				.withStyle(ChatFormatting.DARK_GRAY));
 
 		Minecraft minecraft = Minecraft.getInstance();
-		ChatScreen open = minecraft.gui.screen() instanceof ChatScreen chat ? chat : null;
+		ChatScreen open = minecraft.screen instanceof ChatScreen chat ? chat : null;
 		if (open == null) {
 			// The chat was closed before the upload finished, so the paste is
 			// treated as cancelled. The upload still lands in the history tab.
 			return;
 		}
-		open.insertText(result.url(), false);
+		((com.sspaste.client.mixin.ChatScreenAccessor) open).sspaste$input().insertText(result.url());
 	}
 
 	private static void onFailed(String reason) {
@@ -115,7 +115,7 @@ public final class SSPasteClient {
 
 	private static void feedback(Component message) {
 		if (showFeedback()) {
-			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(message);
+			Minecraft.getInstance().gui.getChat().addMessage(message);
 		}
 	}
 }
