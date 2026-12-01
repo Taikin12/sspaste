@@ -24,6 +24,9 @@ public final class ClipboardImages {
 	private ClipboardImages() {
 	}
 
+	/** Kept alive on purpose: Windows drops clipboard data when the owner is collected. */
+	private static ImageTransferable currentOwner;
+
 	public static void write(BufferedImage image) {
 		try {
 			if (GraphicsEnvironment.isHeadless()) {
@@ -33,7 +36,10 @@ public final class ClipboardImages {
 				try {
 					Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
 					ImageTransferable transferable = new ImageTransferable(image);
+					currentOwner = transferable;
 					clipboard.setContents(transferable, transferable);
+					SSPasteClient.LOGGER.debug("Copied an image to the clipboard ({}x{})",
+							image.getWidth(), image.getHeight());
 				} catch (Throwable t) {
 					SSPasteClient.LOGGER.warn("Could not write an image to the clipboard", t);
 				}
