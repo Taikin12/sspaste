@@ -29,11 +29,24 @@ public final class ClipboardImages {
 			if (GraphicsEnvironment.isHeadless()) {
 				return;
 			}
-			Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-			ImageTransferable transferable = new ImageTransferable(image);
-			clipboard.setContents(transferable, transferable);
+			Runnable task = () -> {
+				try {
+					Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
+					ImageTransferable transferable = new ImageTransferable(image);
+					clipboard.setContents(transferable, transferable);
+				} catch (Throwable t) {
+					SSPasteClient.LOGGER.warn("Could not write an image to the clipboard", t);
+				}
+			};
+			// AWT clipboard access has to happen on the event dispatch thread;
+			// on Windows calls from a worker thread can silently fail.
+			if (java.awt.EventQueue.isDispatchThread()) {
+				task.run();
+			} else {
+				java.awt.EventQueue.invokeLater(task);
+			}
 		} catch (Throwable t) {
-			SSPasteClient.LOGGER.debug("Could not write an image to the clipboard", t);
+			SSPasteClient.LOGGER.warn("Could not queue a clipboard write", t);
 		}
 	}
 
