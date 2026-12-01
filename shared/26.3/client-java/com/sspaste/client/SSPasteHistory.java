@@ -2,6 +2,7 @@ package com.sspaste.client;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.sspaste.platform.PlatformHolder;
 import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -12,17 +13,22 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.loader.api.FabricLoader;
 
 public final class SSPasteHistory {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Type LIST_TYPE = new TypeToken<List<Entry>>() {
 	}.getType();
-	private static final Path CONFIG_DIR = FabricLoader.getInstance().getConfigDir();
-	private static final Path JSON_PATH = CONFIG_DIR.resolve("sspaste-history.json");
-	private static final Path HTML_PATH = CONFIG_DIR.resolve("sspaste-history.html");
-	private static final Path RECENT_JSON_PATH = CONFIG_DIR.resolve("ssclip-history.json");
-	private static final Path LEGACY_JSON_PATH = CONFIG_DIR.resolve("picpaste-history.json");
+	private static Path configDir() {
+		return PlatformHolder.get().configDir();
+	}
+
+	private static Path jsonPath0() {
+		return configDir().resolve("sspaste-history.json");
+	}
+
+	private static Path htmlPath0() {
+		return configDir().resolve("sspaste-history.html");
+	}
 	private static final int MAX_ENTRIES = 200;
 	private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 	private static final List<Entry> ENTRIES = new ArrayList<>();
@@ -34,11 +40,11 @@ public final class SSPasteHistory {
 	}
 
 	public static Path htmlPath() {
-		return HTML_PATH;
+		return htmlPath0();
 	}
 
 	public static Path jsonPath() {
-		return JSON_PATH;
+		return jsonPath0();
 	}
 
 	public static List<Entry> entries() {
@@ -48,12 +54,11 @@ public final class SSPasteHistory {
 	}
 
 	public static void load() {
-		if (!Files.exists(JSON_PATH)) {
-			Path source = Files.exists(RECENT_JSON_PATH) ? RECENT_JSON_PATH
-					: (Files.exists(LEGACY_JSON_PATH) ? LEGACY_JSON_PATH : null);
+		if (!Files.exists(jsonPath0())) {
+			Path source = firstExisting("ssclip-history.json", "picpaste-history.json");
 			if (source != null) {
 				try {
-					Files.copy(source, JSON_PATH);
+					Files.copy(source, jsonPath0());
 				} catch (IOException e) {
 					SSPasteClient.LOGGER.warn("Could not migrate {}", source, e);
 				}
@@ -63,18 +68,18 @@ public final class SSPasteHistory {
 		boolean failed = false;
 		synchronized (ENTRIES) {
 			ENTRIES.clear();
-			if (Files.exists(JSON_PATH)) {
+			if (Files.exists(jsonPath0())) {
 				try {
 					List<Entry> loaded = GSON.fromJson(
-							Files.readString(JSON_PATH, StandardCharsets.UTF_8), LIST_TYPE);
+							Files.readString(jsonPath0(), StandardCharsets.UTF_8), LIST_TYPE);
 					if (loaded != null) {
 						ENTRIES.addAll(loaded);
 					}
 				} catch (Exception e) {
 					failed = true;
-					SSPasteClient.LOGGER.warn("Could not read {}", JSON_PATH, e);
+					SSPasteClient.LOGGER.warn("Could not read {}", jsonPath0(), e);
 					try {
-						Files.copy(JSON_PATH, CONFIG_DIR.resolve("sspaste-history.json.bak"));
+						Files.copy(jsonPath0(), configDir().resolve("sspaste-history.json.bak"));
 					} catch (IOException ignored) {
 					}
 				}
@@ -113,9 +118,9 @@ public final class SSPasteHistory {
 			copy = new ArrayList<>(ENTRIES);
 		}
 		try {
-			Files.createDirectories(CONFIG_DIR);
-			Files.writeString(JSON_PATH, GSON.toJson(copy) + System.lineSeparator(), StandardCharsets.UTF_8);
-			Files.writeString(HTML_PATH, buildHtml(copy), StandardCharsets.UTF_8);
+			Files.createDirectories(configDir());
+			Files.writeString(jsonPath0(), GSON.toJson(copy) + System.lineSeparator(), StandardCharsets.UTF_8);
+			Files.writeString(htmlPath0(), buildHtml(copy), StandardCharsets.UTF_8);
 		} catch (IOException e) {
 			SSPasteClient.LOGGER.warn("Could not write upload history", e);
 		}
@@ -177,6 +182,16 @@ public final class SSPasteHistory {
 		return code != null && code.startsWith("ja") ? TEXTS_JA : TEXTS_EN;
 	}
 
+	private static Path firstExisting(String... names) {
+		for (String name : names) {
+			Path candidate = configDir().resolve(name);
+			if (Files.exists(candidate)) {
+				return candidate;
+			}
+		}
+		return null;
+	}
+
 	private static String buildHtml(List<Entry> entries) {
 		Texts t = texts();
 		StringBuilder html = new StringBuilder();
@@ -201,7 +216,7 @@ public final class SSPasteHistory {
 		html.append("</style>\n</head>\n<body>\n<main>\n");
 		html.append("<h1>").append(escape(t.title())).append("</h1>\n");
 		html.append("<p class=\"warn\">").append(t.warn()).append("</p>\n");
-		html.append("<p>").append(String.format(t.stored(), MAX_ENTRIES, escape(JSON_PATH.toString())))
+		html.append("<p>").append(String.format(t.stored(), MAX_ENTRIES, escape(jsonPath0().toString())))
 				.append("</p>\n");
 
 		if (entries.isEmpty()) {

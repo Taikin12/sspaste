@@ -12,7 +12,7 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"com.sspaste.client.SSPasteClient"
+			"com.sspaste.fabric.SSPasteFabric"
 		],
 		"modmenu": [
 			"com.sspaste.client.ModMenuIntegration"

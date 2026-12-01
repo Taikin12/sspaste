@@ -5,8 +5,7 @@ import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import com.sspaste.platform.PlatformHolder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -14,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public final class SSPasteClient implements ClientModInitializer {
+public final class SSPasteClient {
 	public static final String MOD_ID = "sspaste";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
@@ -27,13 +26,11 @@ public final class SSPasteClient implements ClientModInitializer {
 
 	private static SSPasteConfig config;
 
-	@Override
-	public void onInitializeClient() {
+	public static void init() {
 		config = SSPasteConfig.load();
 		SSPasteHistory.load();
 
-		ClientPlayConnectionEvents.DISCONNECT.register(
-				(handler, client) -> client.execute(SSPasteTextures::clear));
+		PlatformHolder.get().registerWorldUnload(() -> Minecraft.getInstance().execute(SSPasteTextures::clear));
 
 		String host = config.resolvedUploader();
 		if (host.equals("catbox")) {

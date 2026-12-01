@@ -1,21 +1,19 @@
 package com.sspaste.client;
 
 import com.google.gson.Gson;
+import com.sspaste.platform.PlatformHolder;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
-import net.fabricmc.loader.api.FabricLoader;
 
 public final class SSPasteConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("sspaste.json");
-	private static final Path RECENT_PATH = FabricLoader.getInstance().getConfigDir().resolve("ssclip.json");
-	private static final Path LEGACY_PATH = FabricLoader.getInstance().getConfigDir().resolve("picpaste.json");
-	private static final Path OLDER_PATH = FabricLoader.getInstance().getConfigDir().resolve("chatimageuploader.json");
-	private static final Path OLDEST_PATH = FabricLoader.getInstance().getConfigDir().resolve("chatimgur.json");
+	private static Path path(String name) {
+		return PlatformHolder.get().configDir().resolve(name);
+	}
 
 	public String uploader = "gzo";
 	public String imgurClientId = "";
@@ -31,35 +29,33 @@ public final class SSPasteConfig {
 	public int chatImageTextureHeight = 0;
 
 	public static Path path() {
-		return PATH;
+		return path("sspaste.json");
 	}
 
 	public static SSPasteConfig load() {
 		SSPasteConfig config = new SSPasteConfig();
 
-		if (!Files.exists(PATH)) {
-			Path source = Files.exists(RECENT_PATH) ? RECENT_PATH
-					: (Files.exists(LEGACY_PATH) ? LEGACY_PATH
-					: (Files.exists(OLDER_PATH) ? OLDER_PATH
-					: (Files.exists(OLDEST_PATH) ? OLDEST_PATH : null)));
+		Path target = path();
+		if (!Files.exists(target)) {
+			Path source = firstExisting("ssclip.json", "picpaste.json", "chatimageuploader.json", "chatimgur.json");
 			if (source != null) {
 				try {
-					Files.createDirectories(PATH.getParent());
-					Files.copy(source, PATH);
+					Files.createDirectories(target.getParent());
+					Files.copy(source, target);
 				} catch (IOException e) {
 					SSPasteClient.LOGGER.warn("Could not migrate {}", source, e);
 				}
 			}
 		}
 
-		if (Files.exists(PATH)) {
+		if (Files.exists(target)) {
 			try {
-				SSPasteConfig loaded = GSON.fromJson(Files.readString(PATH, StandardCharsets.UTF_8), SSPasteConfig.class);
+				SSPasteConfig loaded = GSON.fromJson(Files.readString(target, StandardCharsets.UTF_8), SSPasteConfig.class);
 				if (loaded != null) {
 					config = loaded;
 				}
 			} catch (Exception e) {
-				SSPasteClient.LOGGER.warn("Could not read {}; using defaults", PATH, e);
+				SSPasteClient.LOGGER.warn("Could not read {}; using defaults", target, e);
 			}
 		}
 
@@ -85,12 +81,23 @@ public final class SSPasteConfig {
 
 	public void save() {
 		normalize();
+		Path target = path();
 		try {
-			Files.createDirectories(PATH.getParent());
-			Files.writeString(PATH, GSON.toJson(this) + System.lineSeparator(), StandardCharsets.UTF_8);
+			Files.createDirectories(target.getParent());
+			Files.writeString(target, GSON.toJson(this) + System.lineSeparator(), StandardCharsets.UTF_8);
 		} catch (IOException e) {
-			SSPasteClient.LOGGER.warn("Could not write {}", PATH, e);
+			SSPasteClient.LOGGER.warn("Could not write {}", target, e);
 		}
+	}
+
+	private static Path firstExisting(String... names) {
+		for (String name : names) {
+			Path candidate = path(name);
+			if (Files.exists(candidate)) {
+				return candidate;
+			}
+		}
+		return null;
 	}
 
 	private void normalize() {

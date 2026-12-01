@@ -27,7 +27,7 @@ jobs:
       - name: collect jars
         run: |
           mkdir -p dist
-          find build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
+          find . -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
           ls -l dist
       - name: determine prerelease
         id: pre

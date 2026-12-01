@@ -9,5 +9,5 @@ pluginManagement {
 	}
 }
 
-// Should match your sspaste
 rootProject.name = 'sspaste'
+include 'fabric'
