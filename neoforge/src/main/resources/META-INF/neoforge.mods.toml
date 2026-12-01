@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Beerware"
+
+[[mods]]
+modId="sspaste"
+logoFile="assets/sspaste/icon.png"
+version="${modVersion}"
+displayName="SS Paste"
+authors="Taikin"
+description='''Paste screenshots and images directly into Minecraft chat.'''
+
+[[mixins]]
+config = "sspaste.client.mixins.json"
+
+[[dependencies.sspaste]]
+modId="neoforge"
+type="required"
+versionRange="[26.3.0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.sspaste]]
+modId="minecraft"
+type="required"
+versionRange="[26.3, 26.4)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.sspaste]]
+modId="cloth_config"
+type="optional"
+versionRange="[26.3.156,)"
+ordering="NONE"
+side="CLIENT"

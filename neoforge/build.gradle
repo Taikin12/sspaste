@@ -1,0 +1,57 @@
+plugins {
+	id 'java-library'
+	id 'net.neoforged.moddev' version '2.0.149'
+}
+
+base {
+	archivesName = 'sspaste'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+	maven { name = 'Cloth Config'; url = 'https://maven.shedaniel.me/' }
+	mavenCentral()
+}
+
+neoForge {
+	version = project.neo_version
+
+	runs {
+		client {
+			client()
+		}
+	}
+
+	mods {
+		"sspaste" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+def shared = rootProject.file('shared/26.3')
+sourceSets.main.java.srcDir new File(shared, 'client-java')
+sourceSets.main.resources.srcDir new File(shared, 'main-resources')
+sourceSets.main.resources.srcDir 'src/client/resources'
+
+dependencies {
+	implementation "me.shedaniel.cloth:cloth-config-neoforge:${project.cloth_config_version}"
+}
+
+// NeoForge has no Loom sources jar; keep the same task name as Fabric.
+tasks.named('jar') {
+	manifest {
+		attributes(
+			'MixinConfigs': 'sspaste.client.mixins.json'
+		)
+	}
+}
+
+var modVersion = project.version
+tasks.withType(ProcessResources).configureEach {
+	inputs.property "version", modVersion
+	filesMatching("META-INF/neoforge.mods.toml") {
+		expand "modVersion": modVersion
+	}
+}

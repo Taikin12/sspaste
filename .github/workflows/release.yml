@@ -27,7 +27,12 @@ jobs:
       - name: collect jars
         run: |
           mkdir -p dist
-          find . -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
+          for mod in fabric neoforge; do
+            for jar in "$mod"/build/libs/*.jar; do
+              case "$jar" in *-sources.jar) continue ;; esac
+              cp "$jar" "dist/${mod}-$(basename "$jar")"
+            done
+          done
           ls -l dist
       - name: determine prerelease
         id: pre
