@@ -344,9 +344,21 @@ public final class SSPasteTextures {
 				if (!ImageIO.write(scaled, "png", out)) {
 					continue;
 				}
-				NativeImage nativeImage = NativeImage.read(out.toByteArray());
-				Minecraft.getInstance().execute(
-						() -> register(entry, nativeImage, scaled.getWidth(), scaled.getHeight()));
+				byte[] png = out.toByteArray();
+				int width = scaled.getWidth();
+				int height = scaled.getHeight();
+				// read(byte[]) copies the whole PNG onto LWJGL's tiny MemoryStack
+				// and dies with OutOfMemoryError; the InputStream overload uses a
+				// native malloc instead.
+				Minecraft.getInstance().execute(() -> {
+					try {
+						NativeImage nativeImage = NativeImage.read(new java.io.ByteArrayInputStream(png));
+						register(entry, nativeImage, width, height);
+					} catch (Throwable t) {
+						entry.failed = true;
+						SSPasteClient.LOGGER.warn("Could not register chat image {}", entry.url, t);
+					}
+				});
 				return;
 			}
 			entry.failed = true;

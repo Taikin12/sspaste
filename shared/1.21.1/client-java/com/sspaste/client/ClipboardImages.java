@@ -24,14 +24,23 @@ public final class ClipboardImages {
 	private ClipboardImages() {
 	}
 
+	/**
+	 * Minecraft's Main sets {@code java.awt.headless=true} in a static
+	 * initializer, which makes AWT hand back a HeadlessToolkit whose
+	 * {@code getSystemClipboard()} throws. The client always has a display, so
+	 * restore headful mode before any AWT clipboard call.
+	 */
+	public static void ensureHeadful() {
+		if (System.getProperty("java.awt.headless") != null) {
+			System.setProperty("java.awt.headless", "false");
+		}
+	}
+
 	/** Kept alive on purpose: Windows drops clipboard data when the owner is collected. */
 	private static ImageTransferable currentOwner;
 
 	public static void write(BufferedImage image) {
 		try {
-			if (GraphicsEnvironment.isHeadless()) {
-				return;
-			}
 			Runnable task = () -> {
 				try {
 					Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();

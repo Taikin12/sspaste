@@ -44,24 +44,23 @@ public final class ScreenshotClipboard {
 			BufferedImage buffered = toBuffered(image);
 			ClipboardImages.write(buffered);
 		} catch (Throwable t) {
-			SSPasteClient.LOGGER.debug("Could not copy screenshot to the clipboard", t);
+			SSPasteClient.LOGGER.warn("Could not copy screenshot to the clipboard", t);
 		}
 	}
 
-	private static BufferedImage toBuffered(NativeImage image) {
-		int width = image.getWidth();
-		int height = image.getHeight();
-		BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-		for (int y = 0; y < height; y++) {
-			for (int x = 0; x < width; x++) {
-				int abgr = image.getPixelRGBA(x, y);
-				int a = (abgr >>> 24) & 0xFF;
-				int b = (abgr >>> 16) & 0xFF;
-				int g = (abgr >>> 8) & 0xFF;
-				int r = abgr & 0xFF;
-				out.setRGB(x, y, (a << 24) | (r << 16) | (g << 8) | b);
+	private static BufferedImage toBuffered(NativeImage image) throws java.io.IOException {
+		// Round-trip through a PNG: NativeImage pixel order differs between
+		// versions, and this keeps the conversion off the per-pixel JNI path.
+		File temp = File.createTempFile("sspaste-shot", ".png");
+		try {
+			image.writeToFile(temp);
+			BufferedImage out = ImageIO.read(temp);
+			if (out == null) {
+				throw new java.io.IOException("could not decode the screenshot");
 			}
+			return out;
+		} finally {
+			temp.delete();
 		}
-		return out;
 	}
 }

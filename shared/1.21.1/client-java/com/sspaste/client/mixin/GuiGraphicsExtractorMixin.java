@@ -94,8 +94,8 @@ public abstract class GuiGraphicsExtractorMixin {
 			int drawHeight = Math.max(1, (int) Math.round(entry.height() * scale));
 			int drawX = cellX + (cellWidth - drawWidth) / 2;
 			int drawY = cellY + (cellHeight - drawHeight) / 2;
-			graphics.blit(entry.id(), drawX, drawY, 0, 0,
-					drawWidth, drawHeight, entry.width(), entry.height(), entry.width(), entry.height());
+			graphics.blit(entry.id(), drawX, drawY, drawWidth, drawHeight, 0.0f, 0.0f,
+					entry.width(), entry.height(), entry.width(), entry.height());
 		}
 
 		int extra = Math.max(0, gallery.totalCount() - count);
