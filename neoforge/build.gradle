@@ -32,6 +32,7 @@ neoForge {
 
 def shared = rootProject.file('shared/1.21.1')
 sourceSets.main.java.srcDir new File(shared, 'client-java')
+sourceSets.main.java.srcDir 'src/client/java'
 sourceSets.main.resources.srcDir new File(shared, 'main-resources')
 sourceSets.main.resources.srcDir 'src/client/resources'
 
