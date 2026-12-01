@@ -23,6 +23,12 @@ public final class NeoForgePlatform implements Platform {
 		NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> action.run());
 	}
 
+	/** NeoForge reports the capture directly, so no mixin is needed for it. */
+	public static void registerScreenshotHook() {
+		NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenshotEvent event) ->
+				com.sspaste.client.ScreenshotClipboard.onCaptured(event.getImage()));
+	}
+
 	@Override
 	public String name() {
 		return "NeoForge";

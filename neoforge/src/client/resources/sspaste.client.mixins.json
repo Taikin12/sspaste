@@ -6,7 +6,6 @@
 		"ChatComponentMixin",
 		"ChatScreenMixin",
 		"GuiGraphicsExtractorMixin",
-		"NativeImageMixin",
 		"ChatScreenAccessor"
 	],
 	"injectors": {

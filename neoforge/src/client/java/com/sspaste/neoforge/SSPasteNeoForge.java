@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 public final class SSPasteNeoForge {
 	public SSPasteNeoForge(IEventBus modBus, ModContainer container) {
 		PlatformHolder.set(new NeoForgePlatform());
+		NeoForgePlatform.registerScreenshotHook();
 		SSPasteClient.init();
 		container.registerExtensionPoint(IConfigScreenFactory.class,
 				(mc, parent) -> SSPasteConfigScreen.create(parent));
