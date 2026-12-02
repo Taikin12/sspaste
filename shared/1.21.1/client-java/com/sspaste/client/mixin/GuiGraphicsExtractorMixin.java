@@ -53,11 +53,28 @@ public abstract class GuiGraphicsExtractorMixin {
 		int count = Math.min(MAX_IMAGES, ready.size());
 		int maxDisplayWidth = config == null ? 160 : config.chatImagePreviewWidth;
 		int maxDisplayHeight = config == null ? 100 : config.chatImagePreviewHeight;
+
+		// Fit each image inside the configured bounds, then size the frame to the
+		// images themselves instead of a fixed cell so the border hugs the picture.
+		int[] drawWidths = new int[count];
+		int[] drawHeights = new int[count];
+		for (int i = 0; i < count; i++) {
+			SSPasteTextures.Entry entry = ready.get(i);
+			double scale = Math.min(1.0, Math.min((double) maxDisplayWidth / entry.width(),
+					(double) maxDisplayHeight / entry.height()));
+			drawWidths[i] = Math.max(1, (int) Math.round(entry.width() * scale));
+			drawHeights[i] = Math.max(1, (int) Math.round(entry.height() * scale));
+		}
+
+		int gap = 4;
 		int columns = count == 1 ? 1 : 2;
 		int rows = (count + columns - 1) / columns;
-		int gap = 4;
-		int cellWidth = maxDisplayWidth;
-		int cellHeight = maxDisplayHeight;
+		int cellWidth = 0;
+		int cellHeight = 0;
+		for (int i = 0; i < count; i++) {
+			cellWidth = Math.max(cellWidth, drawWidths[i]);
+			cellHeight = Math.max(cellHeight, drawHeights[i]);
+		}
 		int gridWidth = columns * cellWidth + (columns - 1) * gap;
 		int gridHeight = rows * cellHeight + (rows - 1) * gap;
 
@@ -87,11 +104,8 @@ public abstract class GuiGraphicsExtractorMixin {
 			int row = i / columns;
 			int cellX = x + column * (cellWidth + gap);
 			int cellY = y + row * (cellHeight + gap);
-
-			double scale = Math.min(1.0, Math.min((double) cellWidth / entry.width(),
-					(double) cellHeight / entry.height()));
-			int drawWidth = Math.max(1, (int) Math.round(entry.width() * scale));
-			int drawHeight = Math.max(1, (int) Math.round(entry.height() * scale));
+			int drawWidth = drawWidths[i];
+			int drawHeight = drawHeights[i];
 			int drawX = cellX + (cellWidth - drawWidth) / 2;
 			int drawY = cellY + (cellHeight - drawHeight) / 2;
 			graphics.blit(entry.id(), drawX, drawY, drawWidth, drawHeight, 0.0f, 0.0f,
