@@ -27,6 +27,11 @@ public final class SSPasteClient {
 	private static SSPasteConfig config;
 
 	public static void init() {
+		// Minecraft's Main sets java.awt.headless=true before mods load, which
+		// leaves AWT with a HeadlessToolkit whose getSystemClipboard() throws.
+		// Turn it back off as early as possible so the clipboard is usable.
+		ClipboardImages.ensureHeadful();
+
 		config = SSPasteConfig.load();
 		SSPasteHistory.load();
 
