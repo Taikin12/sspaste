@@ -2,19 +2,22 @@
 # Release SS Paste for ONE Minecraft version branch.
 #
 # Usage:
-#   scripts/release.sh <version> "<changelog markdown>"
+#   scripts/release.sh <version> "<changelog>"                 # build + tag + publish
+#   scripts/release.sh --from-release <tag> "<changelog>"      # publish an existing tag
 #
-# Run this from the `26.3` or `1.21.1` branch (the branch name is the MC
-# version). It builds that branch's Fabric and NeoForge jars on CI and
-# publishes both under the same version number:
-#   - GitHub release tag: v<version>-mc<mc>  (both jars attached)
+# Run from the `26.3` or `1.21.1` branch (the branch name is the MC version).
+# It publishes that branch's Fabric + NeoForge jars under one version number:
+#   - GitHub release tag: v<version>-mc<mc>
 #   - Modrinth: one version per loader (fabric/quilt, neoforge), same
-#     version_number, so they group together on the project page
+#     version_number, so they group on the project page
 #   - CurseForge: one file per loader
-#   - /dl/ mirror: both jars
+#   - /dl/ mirror: sspaste-<version>-mc<mc>-{fabric,neoforge}.jar
 #
 # Release both branches (26.3 and 1.21.1) with the same <version> to publish
 # one "version" covering every supported MC version and loader.
+#
+# --from-release reuses an already built GitHub release (no bump/tag/CI), handy
+# when uploads failed after the tag was pushed.
 #
 # Set SSPASTE_DRY_RUN=1 to print the plan without pushing or uploading.
 #
@@ -23,55 +26,68 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${SSPASTE_RELEASE_ENV:-$HOME/.config/sspaste/release.env}"
-
 die() { echo "error: $*" >&2; exit 1; }
 
-[ $# -eq 2 ] || die 'usage: scripts/release.sh <version> "<changelog>"'
-VERSION="$1"
-CHANGELOG="$2"
+usage() { die 'usage: scripts/release.sh [--from-release <tag>] <version> "<changelog>"'; }
 
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || die "not a version: $VERSION"
-[ -f "$ENV_FILE" ] || die "missing $ENV_FILE"
-# shellcheck source=/dev/null
-source "$ENV_FILE"
+MODE="full"
+FROM_TAG=""
+if [ "${1:-}" = "--from-release" ]; then
+	[ $# -eq 3 ] || usage
+	MODE="from-release"
+	FROM_TAG="$2"
+	CHANGELOG="$3"
+	case "$FROM_TAG" in v*-mc*) ;; *) die "tag must look like v<version>-mc<mc>: $FROM_TAG" ;; esac
+	VERSION="${FROM_TAG#v}"; VERSION="${VERSION%-mc*}"; MC="${FROM_TAG##*-mc}"
+	TAG="$FROM_TAG"
+else
+	[ $# -eq 2 ] || usage
+	VERSION="$1"
+	CHANGELOG="$2"
+	[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || die "not a version: $VERSION"
+	BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+	case "$BRANCH" in
+		26.3)   MC="26.3" ;;
+		1.21.1) MC="1.21.1" ;;
+		*) die "run from an MC-version branch (26.3 or 1.21.1); currently $BRANCH" ;;
+	esac
+	TAG="v$VERSION-mc$MC"
+fi
 
-export MODRINTH_TOKEN_FILE MODRINTH_PROJECT MR_REQUIRED MR_OPTIONAL
-export CF_TOKEN CF_PROJECT_ID CF_REQUIRED CF_OPTIONAL
-
-cd "$ROOT"
-
-BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-case "$BRANCH" in
-	26.3)   MC="26.3";   CF_MC_ID=17045; CF_MC_NAME="26.3" ;;
-	1.21.1) MC="1.21.1"; CF_MC_ID=11779; CF_MC_NAME="1.21.1" ;;
-	*) die "run from an MC-version branch (26.3 or 1.21.1); currently $BRANCH" ;;
+case "$MC" in
+	26.3)   CF_MC_ID=17045; CF_MC_NAME="26.3" ;;
+	1.21.1) CF_MC_ID=11779; CF_MC_NAME="1.21.1" ;;
+	*) die "unsupported Minecraft version: $MC" ;;
 esac
-# CurseForge loader / client ids are stable across MC versions.
 CF_CLIENT_ID=9638
 CF_FABRIC_ID=7499
 CF_QUILT_ID=9153
 CF_NEOFORGE_ID=10150
-TAG="v$VERSION-mc$MC"
-git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
 
 FABRIC_CF_IDS="$CF_MC_ID,$CF_CLIENT_ID,$CF_FABRIC_ID,$CF_QUILT_ID"
 FABRIC_CF_NAMES="$CF_MC_NAME,Client,Fabric,Quilt"
 NEOFORGE_CF_IDS="$CF_MC_ID,$CF_CLIENT_ID,$CF_NEOFORGE_ID"
 NEOFORGE_CF_NAMES="$CF_MC_NAME,Client,NeoForge"
 
+[ -f "$ENV_FILE" ] || die "missing $ENV_FILE"
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+export MODRINTH_TOKEN_FILE MODRINTH_PROJECT MR_REQUIRED MR_OPTIONAL
+export CF_TOKEN CF_PROJECT_ID CF_REQUIRED CF_OPTIONAL
+cd "$ROOT"
+
 if [ "${SSPASTE_DRY_RUN:-0}" = "1" ]; then
-	echo "DRY RUN"
+	echo "DRY RUN ($MODE)"
 	echo "  version : $VERSION"
-	echo "  branch  : $BRANCH   (MC $MC)"
+	echo "  mc      : $MC"
 	echo "  tag     : $TAG"
 	echo "  fabric  -> Modrinth loaders=[fabric,quilt] game_versions=[$MC]"
 	echo "             CurseForge ids=[$FABRIC_CF_IDS] names=[$FABRIC_CF_NAMES]"
 	echo "  neoforge-> Modrinth loaders=[neoforge]      game_versions=[$MC]"
 	echo "             CurseForge ids=[$NEOFORGE_CF_IDS] names=[$NEOFORGE_CF_NAMES]"
+	echo "  /dl     -> sspaste-$VERSION-mc$MC-{fabric,neoforge}.jar"
 	exit 0
 fi
-
-[ -z "$(git status --porcelain)" ] || die "working tree is dirty; commit or stash first"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -158,46 +174,51 @@ if (relations.length) {
 }
 JS
 
-echo "==> bumping version to $VERSION on $BRANCH"
-sed -i "s/^mod_version=.*/mod_version=$VERSION/" gradle.properties
-git add -A
-git commit -q -m "SS Paste $VERSION"
-git tag "$TAG"
-git push -q origin "$BRANCH"
-git push -q origin "$TAG"
+if [ "$MODE" = "full" ]; then
+	[ -z "$(git status --porcelain)" ] || die "working tree is dirty; commit or stash first"
+	git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
+	echo "==> bumping version to $VERSION on $BRANCH"
+	sed -i "s/^mod_version=.*/mod_version=$VERSION/" gradle.properties
+	git add -A
+	git commit -q -m "SS Paste $VERSION"
+	git tag "$TAG"
+	git push -q origin "$BRANCH"
+	git push -q origin "$TAG"
 
-echo "==> waiting for the GitHub release workflow"
-export PATH="$HOME/.local/bin:$PATH"
-RUN_ID=""
-for _ in $(seq 1 40); do
-	RUN_ID="$(gh run list -R Taikin12/sspaste --workflow release.yml --limit 5 \
-		--json databaseId,headBranch --jq "[.[] | select(.headBranch==\"$TAG\")][0].databaseId" 2>/dev/null || true)"
-	[ -n "$RUN_ID" ] && [ "$RUN_ID" != null ] && break
-	sleep 10
-done
-[ -n "$RUN_ID" ] && [ "$RUN_ID" != null ] || die "release workflow did not start"
-
-STATUS=""
-for _ in $(seq 1 80); do
-	STATUS="$(gh run view "$RUN_ID" -R Taikin12/sspaste --json status,conclusion --jq '.status+"/"+(.conclusion//"-")')"
-	[ "${STATUS%%/*}" = completed ] && break
-	sleep 15
-done
-case "$STATUS" in
-completed/success) ;;
-*)
-	echo "workflow $STATUS; retrying once" >&2
-	gh run rerun "$RUN_ID" -R Taikin12/sspaste --failed >/dev/null || true
+	echo "==> waiting for the GitHub release workflow"
+	export PATH="$HOME/.local/bin:$PATH"
+	RUN_ID=""
+	for _ in $(seq 1 40); do
+		RUN_ID="$(gh run list -R Taikin12/sspaste --workflow release.yml --limit 5 \
+			--json databaseId,headBranch --jq "[.[] | select(.headBranch==\"$TAG\")][0].databaseId" 2>/dev/null || true)"
+		[ -n "$RUN_ID" ] && [ "$RUN_ID" != null ] && break
+		sleep 10
+	done
+	[ -n "$RUN_ID" ] && [ "$RUN_ID" != null ] || die "release workflow did not start"
+	STATUS=""
 	for _ in $(seq 1 80); do
 		STATUS="$(gh run view "$RUN_ID" -R Taikin12/sspaste --json status,conclusion --jq '.status+"/"+(.conclusion//"-")')"
 		[ "${STATUS%%/*}" = completed ] && break
 		sleep 15
 	done
-	[ "$STATUS" = completed/success ] || die "release workflow failed ($STATUS)"
-	;;
-esac
+	case "$STATUS" in
+	completed/success) ;;
+	*)
+		echo "workflow $STATUS; retrying once" >&2
+		gh run rerun "$RUN_ID" -R Taikin12/sspaste --failed >/dev/null || true
+		for _ in $(seq 1 80); do
+			STATUS="$(gh run view "$RUN_ID" -R Taikin12/sspaste --json status,conclusion --jq '.status+"/"+(.conclusion//"-")')"
+			[ "${STATUS%%/*}" = completed ] && break
+			sleep 15
+		done
+		[ "$STATUS" = completed/success ] || die "release workflow failed ($STATUS)"
+		;;
+	esac
+else
+	export PATH="$HOME/.local/bin:$PATH"
+fi
 
-echo "==> downloading the released jars"
+echo "==> downloading release assets for $TAG"
 gh release download "$TAG" -R Taikin12/sspaste -D "$WORK"
 FABRIC_JAR="$(find "$WORK" -maxdepth 1 -name '*fabric*.jar' | head -1)"
 NEOFORGE_JAR="$(find "$WORK" -maxdepth 1 -name '*neoforge*.jar' | head -1)"
@@ -218,18 +239,18 @@ echo "==> updating the /dl/ mirror"
 if [ -n "${DOWNLOADS_DIR:-}" ] && [ -d "$DOWNLOADS_DIR" ]; then
 	for pair in "fabric:$FABRIC_JAR" "neoforge:$NEOFORGE_JAR"; do
 		loader="${pair%%:*}"; src="${pair#*:}"
-		name="sspaste-$VERSION-$loader.jar"
+		name="sspaste-$VERSION-mc$MC-$loader.jar"
 		cp "$src" "$DOWNLOADS_DIR/$name"
 		( cd "$DOWNLOADS_DIR" && sha256sum "$name" > "$name.sha256" )
 	done
 	for old in "$DOWNLOADS_DIR"/sspaste-*.jar; do
 		base="$(basename "$old")"
 		case "$base" in
-			"sspaste-$VERSION-fabric.jar"|"sspaste-$VERSION-neoforge.jar") ;;
-			*) rm -f "$old" "$old.sha256" ;;
+			"sspaste-$VERSION-mc$MC-fabric.jar"|"sspaste-$VERSION-mc$MC-neoforge.jar") ;;
+			"sspaste-"*"-mc$MC-"*) rm -f "$old" "$old.sha256" ;;
 		esac
 	done
-	echo "  mirror now serves sspaste-$VERSION-{fabric,neoforge}.jar"
+	echo "  mirror now serves sspaste-$VERSION-mc$MC-{fabric,neoforge}.jar"
 fi
 
 echo
