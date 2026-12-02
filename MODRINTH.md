@@ -28,12 +28,17 @@ clipboard, and previews image links when you hover them.
 
 ## Requirements
 
-- Minecraft 26.3
-- Fabric Loader 0.20.1+
-- Fabric API 0.165.0+26.3
-- Java 25
-- Quilt: Quilt Loader + Quilted Fabric API (Fabric API-compatible; not tested on Quilt)
-- Optional: Mod Menu + Cloth Config for the in-game config screen
+Download the jar for your Minecraft version and loader.
+
+**Minecraft 1.21.1** (Java 21)
+
+- Fabric Loader 0.16.14+ / Fabric API 0.116.18+1.21.1, or NeoForge 21.1.176+
+- Optional: Mod Menu + Cloth Config (Fabric) / Cloth Config (NeoForge)
+
+**Minecraft 26.3** (Java 25)
+
+- Fabric Loader 0.20.1+ / Fabric API 0.165.0+26.3, or NeoForge 26.3.0.118+
+- Optional: Mod Menu + Cloth Config (Fabric) / Cloth Config (NeoForge)
 
 ## Notes
 

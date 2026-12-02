@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) | English
 
-SS Paste is a client-side Fabric mod (Minecraft 26.3). Paste an image into the chat box with
+SS Paste is a client-side Fabric and NeoForge mod for Minecraft **1.21.1** and **26.3**. Paste an image into the chat box with
 `Ctrl+V` (or `Cmd+V`): the image is uploaded and its URL is inserted into the
 chat input. F2 screenshots (including clean screenshots taken with F1) are also
 copied to the system clipboard automatically.
@@ -128,12 +128,23 @@ the link at the top of the tab.
 
 ## Requirements
 
-- Minecraft 26.3
-- Fabric Loader 0.20.1+
-- Fabric API 0.165.0+26.3
-- Java 25
-- Quilt: Quilt Loader + Quilted Fabric API (Fabric API-compatible; not tested on Quilt)
-- Mod Menu 21.0.0 / Cloth Config 26.3.159+ (for the in-game config screen; `config/sspaste.json` works without them)
+Download the jar that matches your Minecraft version and loader (`-fabric` or
+`-neoforge`). The in-game config screen needs Cloth Config (and Mod Menu on
+Fabric); `config/sspaste.json` works without them.
+
+**Minecraft 1.21.1** (Java 21)
+
+- Fabric Loader 0.16.14+ / Fabric API 0.116.18+1.21.1
+- NeoForge 21.1.176+
+- Cloth Config 15.0.140, Mod Menu 11.0.5 (Fabric)
+- Quilt: Quilt Loader + Quilted Fabric API (Fabric API-compatible; not tested)
+
+**Minecraft 26.3** (Java 25)
+
+- Fabric Loader 0.20.1+ / Fabric API 0.165.0+26.3
+- NeoForge 26.3.0.118+
+- Cloth Config 26.3.159+ (Fabric) / 26.3.161+ (NeoForge), Mod Menu 21.0.0 (Fabric)
+- Quilt: Quilt Loader + Quilted Fabric API (Fabric API-compatible; not tested)
 
 ## Notes
 
@@ -142,7 +153,15 @@ the link at the top of the tab.
 
 ## Build
 
+Each Minecraft version is on its own branch (`1.21.1`, `26.3`); every branch
+builds both loaders:
+
 ```sh
 ./gradlew build
-# -> build/libs/sspaste-3.5.0.jar
+# -> fabric/build/libs/sspaste-<version>.jar
+# -> neoforge/build/libs/sspaste-<version>.jar
 ```
+
+Releases use the same version number across both branches: run
+`scripts/release.sh <version> "<changelog>"` from the `26.3` and `1.21.1`
+branches.

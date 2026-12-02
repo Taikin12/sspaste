@@ -26,12 +26,17 @@
 
 ## 前提
 
-- Minecraft 26.3
-- Fabric Loader 0.20.1+
-- Fabric API 0.165.0+26.3
-- Java 25
-- Quilt: Quilt Loader + Quilted Fabric API（Fabric API互換。Quiltでの実機確認は未実施）
-- 任意: Mod Menu + Cloth Config（設定画面を使う場合）
+Minecraftバージョンとローダーに合うjarを入れてください。
+
+**Minecraft 1.21.1**（Java 21）
+
+- Fabric Loader 0.16.14+ / Fabric API 0.116.18+1.21.1、または NeoForge 21.1.176+
+- 任意: Mod Menu + Cloth Config（Fabric）/ Cloth Config（NeoForge）
+
+**Minecraft 26.3**（Java 25）
+
+- Fabric Loader 0.20.1+ / Fabric API 0.165.0+26.3、または NeoForge 26.3.0.118+
+- 任意: Mod Menu + Cloth Config（Fabric）/ Cloth Config（NeoForge）
 
 ## 注意
 
