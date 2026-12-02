@@ -7,14 +7,14 @@
 # Run this from the `26.3` or `1.21.1` branch (the branch name is the MC
 # version). It builds that branch's Fabric and NeoForge jars on CI and
 # publishes both under the same version number:
-#   - GitHub release tag:   v<version>-mc<mc>   (both jars attached)
+#   - GitHub release tag: v<version>-mc<mc>  (both jars attached)
 #   - Modrinth: one version per loader (fabric/quilt, neoforge), same
 #     version_number, so they group together on the project page
-#   - CurseForge: one file per loader, same display version
+#   - CurseForge: one file per loader
 #   - /dl/ mirror: both jars
 #
 # Release both branches (26.3 and 1.21.1) with the same <version> to publish
-# one "version" that covers all supported MC versions and loaders.
+# one "version" covering every supported MC version and loader.
 #
 # Set SSPASTE_DRY_RUN=1 to print the plan without pushing or uploading.
 #
@@ -35,7 +35,6 @@ CHANGELOG="$2"
 # shellcheck source=/dev/null
 source "$ENV_FILE"
 
-# Child python processes read these from the environment.
 export MODRINTH_TOKEN_FILE MODRINTH_PROJECT MR_REQUIRED MR_OPTIONAL
 export CF_TOKEN CF_PROJECT_ID CF_REQUIRED CF_OPTIONAL
 
@@ -74,6 +73,91 @@ fi
 
 [ -z "$(git status --porcelain)" ] || die "working tree is dirty; commit or stash first"
 
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+cat > "$WORK/modrinth.mjs" <<'JS'
+import fs from 'node:fs';
+const [jar, version, changelog, project, required, optional, mc, loaders] = process.argv.slice(2);
+const deps = [
+  ...required.split(',').filter(Boolean).map(p => ({ project_id: p, dependency_type: 'required' })),
+  ...optional.split(',').filter(Boolean).map(p => ({ project_id: p, dependency_type: 'optional' })),
+];
+const data = {
+  name: `SS Paste ${version} (${mc})`,
+  version_number: version,
+  changelog,
+  game_versions: [mc],
+  version_type: 'release',
+  loaders: loaders.split(',').filter(Boolean),
+  featured: false,
+  environment: 'client_only',
+  dependencies: deps,
+  file_parts: ['file'],
+  primary_file: 'file',
+  project_id: project,
+};
+const token = fs.readFileSync(process.env.MODRINTH_TOKEN_FILE, 'utf8').trim();
+const fd = new FormData();
+fd.append('data', JSON.stringify(data));
+fd.append('file', new Blob([fs.readFileSync(jar)], { type: 'application/java-archive' }), jar.split('/').pop());
+const res = await fetch('https://api.modrinth.com/v2/version', {
+  method: 'POST',
+  headers: { Authorization: token, 'User-Agent': 'sspaste-release-script/3.0' },
+  body: fd,
+});
+const text = await res.text();
+if (!res.ok) { console.error('Modrinth upload failed:', res.status, text); process.exit(1); }
+const created = JSON.parse(text);
+console.log('  version', created.id, created.version_number, JSON.stringify(created.loaders));
+JS
+
+cat > "$WORK/cf.mjs" <<'JS'
+import fs from 'node:fs';
+const [jar, version, changelog] = process.argv.slice(2);
+const token = process.env.CF_TOKEN;
+const project = process.env.CF_PROJECT_ID;
+const ids = process.env.CF_IDS.split(',').filter(Boolean).map(Number);
+const names = process.env.CF_NAMES.split(',').filter(Boolean);
+const required = (process.env.CF_REQUIRED || '').split(',').filter(Boolean);
+const optional = (process.env.CF_OPTIONAL || '').split(',').filter(Boolean);
+const base = 'https://minecraft.curseforge.com';
+
+async function post(path, fields, file) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+  if (file) fd.append('file', new Blob([fs.readFileSync(file.path)], { type: 'application/java-archive' }), file.name);
+  const res = await fetch(base + path, {
+    method: 'POST',
+    headers: { 'X-Api-Token': token, Accept: 'application/json' },
+    body: fd,
+  });
+  const text = await res.text();
+  if (!res.ok) { console.error('CurseForge request failed:', res.status, text); process.exit(1); }
+  return JSON.parse(text);
+}
+
+const metadata = {
+  changelog,
+  changelogType: 'markdown',
+  displayName: `SS Paste ${version} (${names[0]})`,
+  releaseType: 'release',
+  gameVersions: ids,
+  gameVersionNames: names,
+};
+const uploaded = await post(`/api/projects/${project}/upload-file`, { metadata: JSON.stringify(metadata) }, { path: jar, name: jar.split('/').pop() });
+console.log('  file', uploaded.id);
+
+const relations = [
+  ...required.map(s => ({ slug: s, type: 'requiredDependency' })),
+  ...optional.map(s => ({ slug: s, type: 'optionalDependency' })),
+];
+if (relations.length) {
+  await post(`/api/projects/${project}/update-file`, { metadata: JSON.stringify({ fileID: uploaded.id, relations: { projects: relations } }) }, null);
+  console.log('  dependencies set');
+}
+JS
+
 echo "==> bumping version to $VERSION on $BRANCH"
 sed -i "s/^mod_version=.*/mod_version=$VERSION/" gradle.properties
 git add -A
@@ -102,7 +186,7 @@ done
 case "$STATUS" in
 completed/success) ;;
 *)
-	echo "workflow $STATUS; retrying once (Maven Central rate limits are common)" >&2
+	echo "workflow $STATUS; retrying once" >&2
 	gh run rerun "$RUN_ID" -R Taikin12/sspaste --failed >/dev/null || true
 	for _ in $(seq 1 80); do
 		STATUS="$(gh run view "$RUN_ID" -R Taikin12/sspaste --json status,conclusion --jq '.status+"/"+(.conclusion//"-")')"
@@ -113,8 +197,6 @@ completed/success) ;;
 	;;
 esac
 
-WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
 echo "==> downloading the released jars"
 gh release download "$TAG" -R Taikin12/sspaste -D "$WORK"
 FABRIC_JAR="$(find "$WORK" -maxdepth 1 -name '*fabric*.jar' | head -1)"
@@ -122,150 +204,15 @@ NEOFORGE_JAR="$(find "$WORK" -maxdepth 1 -name '*neoforge*.jar' | head -1)"
 [ -n "$FABRIC_JAR" ] || die "no fabric jar in release $TAG"
 [ -n "$NEOFORGE_JAR" ] || die "no neoforge jar in release $TAG"
 
-upload_modrinth() {
-	local jar="$1" loaders="$2"
-	echo "==> Modrinth ($loaders)"
-	python3 - "$jar" "$VERSION" "$CHANGELOG" "$MODRINTH_PROJECT" "$MR_REQUIRED" "$MR_OPTIONAL" "$MC" "$loaders" <<'PY'
-import json, os, sys, uuid, urllib.request, urllib.error
+echo "==> Modrinth (fabric)"
+node "$WORK/modrinth.mjs" "$FABRIC_JAR" "$VERSION" "$CHANGELOG" "$MODRINTH_PROJECT" "$MR_REQUIRED" "$MR_OPTIONAL" "$MC" "fabric,quilt"
+echo "==> Modrinth (neoforge)"
+node "$WORK/modrinth.mjs" "$NEOFORGE_JAR" "$VERSION" "$CHANGELOG" "$MODRINTH_PROJECT" "$MR_REQUIRED" "$MR_OPTIONAL" "$MC" "neoforge"
 
-jar, version, changelog, project, required, optional, mc, loaders = sys.argv[1:9]
-deps = [{"project_id": p, "dependency_type": "required"} for p in required.split(",") if p]
-deps += [{"project_id": p, "dependency_type": "optional"} for p in optional.split(",") if p]
-data = {
-    "name": f"SS Paste {version} ({mc})",
-    "version_number": version,
-    "changelog": changelog,
-    "game_versions": [mc],
-    "version_type": "release",
-    "loaders": [l for l in loaders.split(",") if l],
-    "featured": False,
-    "environment": "client_only",
-    "dependencies": deps,
-    "file_parts": ["file"],
-    "primary_file": "file",
-    "project_id": project,
-}
-token = open(os.environ["MODRINTH_TOKEN_FILE"]).read().strip()
-boundary = "----sspaste-" + uuid.uuid4().hex
-body = bytearray()
-
-def part(name, filename, content_type, payload):
-    body.extend(f"--{boundary}\r\n".encode())
-    disp = f'form-data; name="{name}"'
-    if filename:
-        disp += f'; filename="{filename}"'
-    body.extend(f"Content-Disposition: {disp}\r\n".encode())
-    if content_type:
-        body.extend(f"Content-Type: {content_type}\r\n".encode())
-    body.extend(b"\r\n")
-    body.extend(payload)
-    body.extend(b"\r\n")
-
-part("data", None, "application/json", json.dumps(data).encode())
-part("file", os.path.basename(jar), "application/java-archive", open(jar, "rb").read())
-body.extend(f"--{boundary}--\r\n".encode())
-req = urllib.request.Request(
-    "https://api.modrinth.com/v2/version",
-    data=bytes(body),
-    method="POST",
-    headers={
-        "Authorization": token,
-        "Content-Type": f"multipart/form-data; boundary={boundary}",
-        "User-Agent": "sspaste-release-script/2.0",
-    },
-)
-try:
-    with urllib.request.urlopen(req, timeout=300) as response:
-        created = json.load(response)
-except urllib.error.HTTPError as error:
-    sys.exit("Modrinth upload failed: %s %s" % (error.code, error.read().decode()))
-print("  version", created["id"], created["version_number"], created["loaders"])
-PY
-}
-
-upload_curseforge() {
-	local jar="$1" ids="$2" names="$3"
-	echo "==> CurseForge (ids=$ids)"
-	CF_IDS="$ids" CF_NAMES="$names" python3 - "$jar" "$VERSION" "$CHANGELOG" <<'PY'
-import json, os, sys, urllib.parse, urllib.request, urllib.error
-
-jar, version, changelog = sys.argv[1:4]
-token = os.environ["CF_TOKEN"]
-project = os.environ["CF_PROJECT_ID"]
-game_versions = [int(v) for v in os.environ["CF_IDS"].split(",") if v]
-game_names = [n for n in os.environ["CF_NAMES"].split(",") if n]
-required = [s for s in os.environ.get("CF_REQUIRED", "").split(",") if s]
-optional = [s for s in os.environ.get("CF_OPTIONAL", "").split(",") if s]
-
-base = "https://minecraft.curseforge.com"
-
-def multipart(fields, files):
-    boundary = "----sspaste-cf"
-    body = bytearray()
-    for name, value in fields.items():
-        body.extend(f"--{boundary}\r\n".encode())
-        body.extend(f'Content-Disposition: form-data; name="{name}"\r\n\r\n'.encode())
-        body.extend(value.encode())
-        body.extend(b"\r\n")
-    for name, filename, content_type, payload in files:
-        body.extend(f"--{boundary}\r\n".encode())
-        body.extend(f'Content-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'.encode())
-        body.extend(f"Content-Type: {content_type}\r\n\r\n".encode())
-        body.extend(payload)
-        body.extend(b"\r\n")
-    body.extend(f"--{boundary}--\r\n".encode())
-    return bytes(body), f"multipart/form-data; boundary={boundary}"
-
-def post(path, fields, files):
-    payload, content_type = multipart(fields, files)
-    request = urllib.request.Request(
-        base + path,
-        data=payload,
-        method="POST",
-        headers={
-            "X-Api-Token": token,
-            "Accept": "application/json",
-            "Content-Type": content_type,
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=600) as response:
-            return json.load(response)
-    except urllib.error.HTTPError as error:
-        sys.exit("CurseForge request failed: %s %s" % (error.code, error.read().decode()))
-
-metadata = {
-    "changelog": changelog,
-    "changelogType": "markdown",
-    "displayName": f"SS Paste {version} ({game_names[0]})",
-    "releaseType": "release",
-    "gameVersions": game_versions,
-    "gameVersionNames": game_names,
-}
-uploaded = post(
-    f"/api/projects/{project}/upload-file",
-    {"metadata": json.dumps(metadata)},
-    [("file", os.path.basename(jar), "application/java-archive", open(jar, "rb").read())],
-)
-file_id = uploaded["id"]
-print("  file", file_id)
-
-relations = [{"slug": s, "type": "requiredDependency"} for s in required]
-relations += [{"slug": s, "type": "optionalDependency"} for s in optional]
-if relations:
-    post(
-        f"/api/projects/{project}/update-file",
-        {"metadata": json.dumps({"fileID": file_id, "relations": {"projects": relations}})},
-        [],
-    )
-    print("  dependencies set")
-PY
-}
-
-upload_modrinth "$FABRIC_JAR" "fabric,quilt"
-upload_modrinth "$NEOFORGE_JAR" "neoforge"
-upload_curseforge "$FABRIC_JAR" "$FABRIC_CF_IDS" "$FABRIC_CF_NAMES"
-upload_curseforge "$NEOFORGE_JAR" "$NEOFORGE_CF_IDS" "$NEOFORGE_CF_NAMES"
+echo "==> CurseForge (fabric)"
+CF_IDS="$FABRIC_CF_IDS" CF_NAMES="$FABRIC_CF_NAMES" node "$WORK/cf.mjs" "$FABRIC_JAR" "$VERSION" "$CHANGELOG"
+echo "==> CurseForge (neoforge)"
+CF_IDS="$NEOFORGE_CF_IDS" CF_NAMES="$NEOFORGE_CF_NAMES" node "$WORK/cf.mjs" "$NEOFORGE_JAR" "$VERSION" "$CHANGELOG"
 
 echo "==> updating the /dl/ mirror"
 if [ -n "${DOWNLOADS_DIR:-}" ] && [ -d "$DOWNLOADS_DIR" ]; then

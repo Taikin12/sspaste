@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-Minecraft 26.3 用のクライアントサイド Fabric MOD です。チャット欄で `Ctrl+V`（Mac は `Cmd+V`）すると、クリップボードの画像をアップロードして URL を入力欄に挿入します。F2 スクリーンショット（F1 で HUD を消したものも含む）は自動でシステムクリップボードにもコピーされます。
+Minecraft **1.21.1** / **26.3** 用のクライアントサイド Fabric・NeoForge MOD です。チャット欄で `Ctrl+V`（Mac は `Cmd+V`）すると、クリップボードの画像をアップロードして URL を入力欄に挿入します。F2 スクリーンショット（F1 で HUD を消したものも含む）は自動でシステムクリップボードにもコピーされます。
 
 ![SS Paste demo](docs/sspaste-demo.gif)
 
@@ -90,12 +90,23 @@ HTTPS のみ、最大 8 MB。プレビュー画像は高解像度テクスチャ
 
 ## 前提
 
-- Minecraft 26.3
-- Fabric Loader 0.20.1+
-- Fabric API 0.165.0+26.3
-- Java 25
-- Quilt: Quilt Loader + Quilted Fabric API（Fabric API互換。Quiltでの実機確認は未実施）
-- Mod Menu 21.0.0 / Cloth Config 26.3.159+（設定画面を使う場合。なくても `config/sspaste.json` で設定できます）
+お使いのMinecraftバージョンとローダーに合うjar（`-fabric` / `-neoforge`）を
+入れてください。設定画面には Cloth Config（Fabric は Mod Menu も）が必要ですが、
+`config/sspaste.json` だけでも設定できます。
+
+**Minecraft 1.21.1**（Java 21）
+
+- Fabric Loader 0.16.14+ / Fabric API 0.116.18+1.21.1
+- NeoForge 21.1.176+
+- Cloth Config 15.0.140、Mod Menu 11.0.5（Fabric）
+- Quilt: Quilt Loader + Quilted Fabric API（Fabric API互換。実機確認は未実施）
+
+**Minecraft 26.3**（Java 25）
+
+- Fabric Loader 0.20.1+ / Fabric API 0.165.0+26.3
+- NeoForge 26.3.0.118+
+- Cloth Config 26.3.159+（Fabric）/ 26.3.161+（NeoForge）、Mod Menu 21.0.0（Fabric）
+- Quilt: Quilt Loader + Quilted Fabric API（Fabric API互換。実機確認は未実施）
 
 ## 注意
 
@@ -104,7 +115,14 @@ HTTPS のみ、最大 8 MB。プレビュー画像は高解像度テクスチャ
 
 ## ビルド
 
+Minecraftバージョンごとにブランチ（`1.21.1`、`26.3`）があり、各ブランチで
+Fabric と NeoForge の両方をビルドします：
+
 ```sh
 ./gradlew build
-# -> build/libs/sspaste-3.5.0.jar
+# -> fabric/build/libs/sspaste-<version>.jar
+# -> neoforge/build/libs/sspaste-<version>.jar
 ```
+
+リリースは同一バージョン番号で両ブランチから公開します：
+`26.3` と `1.21.1` ブランチで `scripts/release.sh <version> "<changelog>"`。
